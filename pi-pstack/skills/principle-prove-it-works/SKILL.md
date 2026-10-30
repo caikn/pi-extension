@@ -15,6 +15,10 @@ Check the real thing, not a proxy:
 - Read the actual value, not a cached or derived representation
 - When verification fails, suspect the observation method before suspecting the system
 
+## Scope claims to exercised behavior
+
+Rejection tests prove a guard fires. They do not prove the guarded path works. When a feature depends on a positive outcome (a request succeeds, a model is dispatched, a value is returned), require a reachable positive control that exercises the full path. A test suite that only asserts errors and rejections leaves the success path unverified.
+
 ## Script the check when you can
 
 The strongest proof is a deterministic script that re-runs the same comparison, not a one-time eyeball. Write the script, run it, and keep its output as an artifact a reviewer can re-run instead of trusting your word.
