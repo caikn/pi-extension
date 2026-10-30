@@ -20,7 +20,9 @@ The active transcript is `$PI_SESSION_FILE`. Use it directly when present. To ch
 
 ### 2. Spawn three reviewers in parallel
 
-The three lenses take different models, so `args.tasks` cannot carry them (it rejects any item field beyond `agent` and `task`). Spawn them with one `workflow: true` script: write a `` ```js workflow `` block calling `runs.all([...])` with three items, each `agent: "poteto-agent"`, its lens `model` from the table below (omit `model` on an item to inherit the parent), and a prompt that forbids file writes. Reviewers may use MCPs available to their Pi child process for context lookups (tickets, chat threads, observability traces referenced in the transcript). The parent applies edits.
+The three lenses take different models, so `args.tasks` cannot carry them (it rejects any item field beyond `agent` and `task`). Resolve `$PI_SESSION_FILE` **before** the workflow block and store it as a plain string variable. The workflow sandbox does not expose `process.env`, so any reference to it inside a `` ```js workflow `` block throws `ReferenceError: process is not defined`. Pass the resolved path as a literal string in each reviewer's task prompt.
+
+Spawn them with one `workflow: true` script: write a `` ```js workflow `` block calling `runs.all([...])` with three items, each `agent: "poteto-agent"`, its lens `model` from the table below (omit `model` on an item to inherit the parent), and a prompt that forbids file writes. Reviewers may use MCPs available to their Pi child process for context lookups (tickets, chat threads, observability traces referenced in the transcript). The parent applies edits.
 
 ```js workflow
 const r = await runs.all([
