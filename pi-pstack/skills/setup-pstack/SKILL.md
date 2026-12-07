@@ -24,6 +24,10 @@ The `judgment` bucket covers `architect-runners`, `cross-judge`, `reflect-judgme
 
 Resolution for a role is `roles[role]`, then `buckets[bucket(role)]`, then inherit-parent. The literal values `inherit-parent` and `auto` mean inherit-parent and drop the key. A slug may carry a native `:level` thinking suffix. Levels are `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`.
 
+## Panel roles
+
+`arena-runners`, `cross-judge`, and `interrogate-reviewers` are panel roles. A panel role takes a list of slugs under `roles`. Arena runners and interrogate reviewers run one seat per listed model. The cross-judge picks one listed model from a different vendor family than the parent. A list on any other role is ignored and logged. A panel holds one model per vendor family: Anthropic (`claude-*`), OpenAI (`gpt-*`), and Google (`gemini-*`).
+
 ## Wizard
 
 Run these steps in order. Ask one question at a time. Accept Enter to take the recommended default.
@@ -33,7 +37,7 @@ Run these steps in order. Ask one question at a time. Accept Enter to take the r
 3. Ask the `code` model. Recommend a generation-class slug from the catalog, inherit-parent when unsure. Validate the base slug against the catalog. Strip any `:level` thinking suffix before the check, because the catalog lists bare `provider/id` slugs and a value pre-filled in step 2 may already carry a suffix. Reject an unknown base slug and show the closest catalog ids. Enter keeps the current value or inherit-parent.
 4. Ask the `judgment` model. Recommend a top-reasoning slug from the catalog, inherit-parent when unsure. Validate the same way, stripping any `:level` suffix first.
 5. Ask an optional thinking level per chosen bucket. Append it as `:level`. Enter skips the level.
-6. Offer fine-role overrides once. List the canonical roles above. The operator names a role and a slug to override its bucket. Enter skips overrides. Selecting inherit-parent for a role drops its key.
+6. Offer fine-role overrides once. List the canonical roles above. The operator names a role and a slug to override its bucket. For a panel role, ask for one slug per vendor family and write the list. Warn when a family is missing or repeated. Enter skips overrides. Selecting inherit-parent for a role drops its key.
 7. Write the merged map to the models file with the `write` tool. Omit a bucket or role whose answer resolved to inherit-parent. Write `{}` when nothing is pinned.
 8. Print the resolved map. Show what each role will use. Note that the change takes effect on the next agent start, with no restart needed.
 
@@ -42,7 +46,10 @@ Run these steps in order. Ask one question at a time. Accept Enter to take the r
 ```json
 {
   "buckets": { "code": "xai/grok-4", "judgment": "anthropic/claude-opus-4-6:high" },
-  "roles": { "reflect-tooling": "openai/gpt-5" }
+  "roles": {
+    "reflect-tooling": "openai/gpt-5",
+    "arena-runners": ["anthropic/claude-opus-4-6", "openai/gpt-5", "google/gemini-3"]
+  }
 }
 ```
 

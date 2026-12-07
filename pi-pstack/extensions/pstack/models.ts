@@ -34,6 +34,17 @@ export const ROLE_BUCKETS: Record<string, Bucket> = {
   "how-explainer": "judgment",
 };
 
+/**
+ * Roles that run a multi-model panel. Only these accept a list of slugs in
+ * `roles`; a list on any other role is ignored. A panel should hold one model
+ * per vendor family (Anthropic, OpenAI, Google).
+ */
+export const PANEL_ROLES = ["arena-runners", "cross-judge", "interrogate-reviewers"] as const;
+
+function isPanelRole(role: string): boolean {
+  return (PANEL_ROLES as readonly string[]).includes(role);
+}
+
 /** Parsed `models.json`. Both sections are optional and best-effort typed. */
 export type ModelsMap = {
   buckets?: Record<string, unknown>;
@@ -53,6 +64,20 @@ function normalizeSlug(value: unknown): string | undefined {
   const trimmed = value.trim();
   if (!trimmed || OMIT_ALIASES.has(trimmed)) return undefined;
   return trimmed;
+}
+
+/**
+ * A role's own pin as a list: a single slug becomes a one-item list, a list is
+ * kept only on panel roles, with omit aliases and duplicates dropped.
+ */
+function roleSlugs(roles: Record<string, unknown> | undefined, role: string): string[] {
+  const value = roles?.[role];
+  if (Array.isArray(value)) {
+    if (!isPanelRole(role)) return [];
+    return [...new Set(value.map(normalizeSlug).filter((slug): slug is string => slug !== undefined))];
+  }
+  const slug = normalizeSlug(value);
+  return slug ? [slug] : [];
 }
 
 function rolesForBucket(bucket: Bucket): string[] {
@@ -95,6 +120,7 @@ export function unknownModelKeys(map: ModelsMap | null): string[] {
   if (roles)
     for (const key of Object.keys(roles))
       if (!Object.hasOwn(ROLE_BUCKETS, key)) unknown.push(`roles.${key}`);
+      else if (Array.isArray(roles[key]) && !isPanelRole(key)) unknown.push(`roles.${key} (list on a non-panel role)`);
   const buckets = isRecord(map.buckets) ? map.buckets : undefined;
   if (buckets)
     for (const key of Object.keys(buckets))
@@ -108,14 +134,24 @@ export function unknownModelKeys(map: ModelsMap | null): string[] {
  * values `inherit-parent` and `auto` resolve to undefined at every step.
  */
 export function resolveRoleModel(map: ModelsMap | null, role: string): string | undefined {
-  if (!map) return undefined;
+  return resolveRoleModels(map, role)[0];
+}
+
+/**
+ * Resolve a role to its model list, empty for inherit-parent. A panel role
+ * pinned to a list returns every slug in order; every other case is the
+ * single `resolveRoleModel` slug.
+ */
+export function resolveRoleModels(map: ModelsMap | null, role: string): string[] {
+  if (!map) return [];
   const roles = isRecord(map.roles) ? map.roles : undefined;
-  const direct = roles ? normalizeSlug(roles[role]) : undefined;
-  if (direct) return direct;
+  const direct = roleSlugs(roles, role);
+  if (direct.length > 0) return direct;
   const bucket = ROLE_BUCKETS[role];
-  if (!bucket) return undefined;
+  if (!bucket) return [];
   const buckets = isRecord(map.buckets) ? map.buckets : undefined;
-  return buckets ? normalizeSlug(buckets[bucket]) : undefined;
+  const slug = buckets ? normalizeSlug(buckets[bucket]) : undefined;
+  return slug ? [slug] : [];
 }
 
 /**
@@ -131,8 +167,7 @@ export function buildInjectionText(map: ModelsMap | null): string | undefined {
   const buckets = isRecord(map.buckets) ? map.buckets : undefined;
   const roles = isRecord(map.roles) ? map.roles : undefined;
 
-  const isOverridden = (role: string): boolean =>
-    roles ? normalizeSlug(roles[role]) !== undefined : false;
+  const isOverridden = (role: string): boolean => roleSlugs(roles, role).length > 0;
 
   const parts: string[] = ["pstack models."];
   for (const bucket of BUCKETS) {
@@ -144,12 +179,21 @@ export function buildInjectionText(map: ModelsMap | null): string | undefined {
   }
 
   const overrides: string[] = [];
-  if (roles)
-    for (const role of Object.keys(ROLE_BUCKETS)) {
-      const slug = normalizeSlug(roles[role]);
-      if (slug) overrides.push(`${role}=\`${slug}\``);
-    }
+  let hasPanel = false;
+  for (const role of Object.keys(ROLE_BUCKETS)) {
+    const slugs = roleSlugs(roles, role);
+    if (slugs.length === 0) continue;
+    const quoted = slugs.map((slug) => `\`${slug}\``);
+    if (Array.isArray(roles?.[role])) {
+      hasPanel = true;
+      overrides.push(`${role}=[${quoted.join(", ")}]`);
+    } else overrides.push(`${role}=${quoted[0]}`);
+  }
   if (overrides.length > 0) parts.push(`overrides: ${overrides.join(", ")}.`);
+  if (hasPanel)
+    parts.push(
+      "A bracketed list is a panel: arena-runners and interrogate-reviewers take one seat per listed model; cross-judge picks one listed model from a different vendor family than the parent.",
+    );
 
   if (parts.length === 1) return undefined;
   parts.push(
