@@ -12,11 +12,13 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
  BUCKETS,
+ PANEL_ROLES,
  ROLE_BUCKETS,
  buildInjectionText,
  loadModelsMap,
  resolvePstackModelsFile,
  resolveRoleModel,
+ resolveRoleModels,
  unknownModelKeys,
 } from "../extensions/pstack/models.js";
 
@@ -51,6 +53,47 @@ assert.equal(resolvePstackModelsFile("pi", {}), join(homedir(), ".pi", "agent", 
  assert.equal(resolveRoleModel({ buckets: { code: "auto" } }, "feature"), undefined, "auto bucket omits");
  assert.equal(resolveRoleModel(null, "feature"), undefined, "null map resolves to inherit-parent");
  assert.equal(resolveRoleModel(map, "not-a-role"), undefined, "unknown role resolves to inherit-parent");
+}
+
+// --- panel roles accept a list; other roles ignore one ---
+{
+ assert.deepEqual([...PANEL_ROLES], ["arena-runners", "cross-judge", "interrogate-reviewers"]);
+ for (const role of PANEL_ROLES) assert.ok(ROLE_BUCKETS[role], `panel role ${role} is canonical`);
+ const map = {
+  buckets: { code: "xai/grok-4", judgment: "anthropic/claude-opus-4-6:high" },
+  roles: {
+   "arena-runners": ["anthropic/claude-opus-4-6", "openai/gpt-5", "auto", "openai/gpt-5", "google/gemini-3:high"],
+   "cross-judge": ["inherit-parent"],
+   feature: ["openai/gpt-5"],
+  },
+ };
+ assert.deepEqual(
+  resolveRoleModels(map, "arena-runners"),
+  ["anthropic/claude-opus-4-6", "openai/gpt-5", "google/gemini-3:high"],
+  "a panel list keeps order and drops omit aliases and duplicates",
+ );
+ assert.equal(resolveRoleModel(map, "arena-runners"), "anthropic/claude-opus-4-6", "the single resolver takes the first panel seat");
+ assert.deepEqual(resolveRoleModels(map, "cross-judge"), ["anthropic/claude-opus-4-6:high"], "an all-omit panel falls back to its bucket");
+ assert.deepEqual(resolveRoleModels(map, "feature"), ["xai/grok-4"], "a list on a non-panel role is ignored");
+ assert.deepEqual(resolveRoleModels(map, "bug-fix"), ["xai/grok-4"], "a non-panel role resolves to one slug");
+ assert.deepEqual(resolveRoleModels({}, "arena-runners"), [], "an unpinned panel inherits the parent");
+ assert.deepEqual(
+  unknownModelKeys(map),
+  ["roles.feature (list on a non-panel role)"],
+  "a list on a non-panel role is flagged",
+ );
+
+ const text = buildInjectionText(map);
+ assert.ok(text);
+ assert.match(text, /arena-runners=\[`anthropic\/claude-opus-4-6`, `openai\/gpt-5`, `google\/gemini-3:high`\]/);
+ assert.doesNotMatch(text, /cross-judge=/, "an all-omit panel is not an override");
+ assert.doesNotMatch(text, /feature=/, "an ignored list is not an override");
+ assert.match(text, /A bracketed list is a panel/);
+ assert.doesNotMatch(
+  buildInjectionText({ roles: { "cross-judge": "openai/gpt-5" } }) ?? "",
+  /bracketed list/,
+  "the panel note appears only when a panel list is pinned",
+ );
 }
 
 // --- buildInjectionText reports pinned buckets and overrides, else undefined ---
