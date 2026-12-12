@@ -1,6 +1,6 @@
 # pi-pstack
 
-A Pi port of [pstack](https://github.com/cursor/plugins/tree/main/pstack), based on [pi-mimir](https://github.com/casualjim/pi-mimir). It keeps all upstream skills that are platform-portable (49; `make-bot-ui` is Cursor-platform-only and excluded, and `setup-pstack` is ported as a pi-native per-role model map), the sticky Poteto Mode, and the bundled `poteto-agent` and `comment-sicko` agents. It delegates through the native [pi-subagents](https://www.npmjs.com/package/pi-subagents) `subagent` tool rather than shipping its own child-Pi runner.
+A Pi port of [pstack](https://github.com/cursor/plugins/tree/main/pstack), synced from [backnotprop/pstack](https://github.com/backnotprop/pstack) and originally based on [pi-mimir](https://github.com/casualjim/pi-mimir). It keeps all 59 portable upstream skills (`make-bot-ui` is Cursor-platform-only and excluded, and `setup-pstack` is ported as a pi-native per-role model map), the sticky Poteto Mode, and the bundled `poteto-agent` and `comment-sicko` agents. It delegates through the native [pi-subagents](https://www.npmjs.com/package/pi-subagents) `subagent` tool rather than shipping its own child-Pi runner.
 
 ## Why this fork exists
 
@@ -22,7 +22,7 @@ Select a child model per call with `model: "provider/id"`, or omit `model` to in
 
 ## What's included
 
-- 49 skills under `skills/`, matching the upstream inventory minus Cursor-only `make-bot-ui` (prose adapted where Pi differs). Two skills are renamed from upstream to avoid colliding with common user-global skills: `tdd` → `tdd-bug-fix` and `teach` → `explain`. Internal cross-references (e.g. the `bug-fix` playbook pointing at `tdd-bug-fix`) are updated to match.
+- 59 skills under `skills/`, synced from [backnotprop/pstack](https://github.com/backnotprop/pstack) minus Cursor-only `make-bot-ui` (with native Pi / `pi-subagents` delegation and `models.json` wiring in the 7 delegation/model skills). Sync updates with `./scripts/sync-upstream.sh`.
 - `poteto-agent` and `comment-sicko` agent definitions under `agents/`, discovered by pi-subagents via `package.json` `pi.subagents.agents`.
 - Commands: `/poteto-mode` (sticky Poteto Mode for the session) and `/setup-pstack` (the interactive per-role model map wizard).
 - Tools: none. Task tracking, session recall, and subagent delegation use the host environment (a todolist, `recall`, the native `subagent` tool).
@@ -42,7 +42,7 @@ The map lives at `$PI_CODING_AGENT_DIR/pstack/models.json` when that env var is 
 }
 ```
 
-Two buckets group the roles. The `code` bucket covers `feature`, `refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `arena-runners`, `swarm-workers`, `why-investigators`, `how-explorer`. The `judgment` bucket covers `architect-runners`, `cross-judge`, `reflect-judgment`, `reflect-tooling`, `interrogate-reviewers`, `why-synthesizer`, `how-explainer`.
+Two buckets group the roles. The `code` bucket covers `feature`, `refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `arena-runners`, `swarm-workers`, `how-explorer`. The `judgment` bucket covers `judgment-prose`, `cross-judge`, `interrogate-reviewers`.
 
 Resolution for a role is `roles[role]`, then `buckets[bucket(role)]`, then inherit-parent. At the role level, the literal values `inherit-parent` and `auto` are treated as unset and fall through to the bucket. They do not bypass a pinned bucket. At the bucket level, these aliases leave the bucket unpinned. Omit `model` only when resolution yields no configured slug. A slug may carry a native `:level` thinking suffix (`off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`). A missing or malformed `models.json` injects nothing, so unconfigured roles inherit the parent model.
 
@@ -58,15 +58,7 @@ The native per-call `model` (omit to inherit the parent) and the Pi setting `sub
 
 - The upstream `subagent` tool and its child-Pi process runner. Use the native pi-subagents `subagent` instead.
 - The `pstack_config`, `pstack_todo`, and `pstack_sessions` tools. Task tracking and session recall use the host environment (a todolist, `recall`).
-
-## What's renamed vs upstream
-
-Upstream skill names assume Cursor's isolated plugin namespace. On Pi, skills share one namespace with the user's global skills (`~/.pi/agent/skills`, `~/.agents/skills`), so generically named skills collide. Two are renamed to keep both the pstack and user versions resolvable:
-
-- `tdd` → `tdd-bug-fix`. The pstack skill is a narrow failing-test-first bug-fix loop (`disable-model-invocation`), not a general TDD reference. The new name reflects its scope and clears the common user `tdd` skill.
-- `teach` → `explain`. The pstack skill explains a body of code by running `how` and `why`, distinct from a stateful multi-session teaching workspace. `explain` matches its intent and clears a user `teach` skill.
-
-References inside the port are updated to the new names.
+- Cursor-only `make-bot-ui` skill and Codex-only `agents/openai.yaml` policy files.
 
 ## Safety
 
