@@ -1,6 +1,6 @@
 {
   "name": "@caikn/pi-pstack",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "description": "Pi-native fork of pstack skills, Poteto Mode, and bundled agents. Delegates through the native pi-subagents `subagent` tool.",
   "license": "MIT",
   "author": "caikn",
