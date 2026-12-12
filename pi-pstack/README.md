@@ -38,7 +38,7 @@ The map lives at `$PI_CODING_AGENT_DIR/pstack/models.json` when that env var is 
 ```json
 {
   "buckets": { "code": "xai/grok-4", "judgment": "anthropic/claude-opus-4-6:high" },
-  "roles": { "reflect-tooling": "openai/gpt-5" }
+  "roles": { "judgment-prose": "openai/gpt-5" }
 }
 ```
 

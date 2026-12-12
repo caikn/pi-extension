@@ -112,6 +112,12 @@ export type GitHubMergeAllowed =
       readonly basis: "rollup";
       readonly mergeStateStatus: "BLOCKED";
       readonly headRollupState: Exclude<RollupState, "ERROR" | "FAILURE">;
+    }
+  | {
+      readonly kind: "allowed";
+      readonly basis: "owner-gate";
+      readonly mergeStateStatus: "BLOCKED";
+      readonly headRollupState: "FAILURE";
     };
 export type GitHubMergeAssessment = GitHubMergeAllowed | GitHubMergeRefusal;
 interface CiBase {
