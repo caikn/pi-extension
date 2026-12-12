@@ -44,7 +44,7 @@
     }
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --project skills/statechart/scripts/tsconfig.json",
     "check:pack": "pnpm pack --dry-run",
     "test": "bun tests/agents-contract.ts && bun tests/extension-contract.ts && bun tests/models-contract.ts && bun test tests skills/poteto-mode/scripts/watch-pr"
   },

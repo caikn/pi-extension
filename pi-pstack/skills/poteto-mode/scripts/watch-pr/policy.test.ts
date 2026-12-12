@@ -69,6 +69,28 @@ describe("readiness truth table", () => {
     }
   });
 
+  it("treats a rollup failure from an owner-approval gate as a wait, not failing CI", async () => {
+    const gate = {
+      kind: "code-review-gate",
+      name: "Code Review Gate",
+      reportedState: "ACTION_REQUIRED",
+      description: "",
+      link: "",
+      workflow: "",
+    } as const;
+    const snapshot = await readSnapshot({
+      reader: fakeReader({
+        facts: { mergeStateStatus: "BLOCKED" },
+        fastPath: { kind: "checks", checks: [passingCheck(), gate] },
+        commitRollups: [{ oid: "head", state: "FAILURE" }],
+      }),
+      context: context(1),
+      pendingHistory: "omit",
+      allowDraft: false,
+    });
+    expect(classifyPr(snapshot).kind).toBe("ready");
+  });
+
   it("turns a clean visible list plus GitHub refusal into an explicit CI blocker", async () => {
     const reader = fakeReader({
       facts: { mergeStateStatus: "BLOCKED" },
