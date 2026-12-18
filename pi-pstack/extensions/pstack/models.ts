@@ -23,15 +23,10 @@ export const ROLE_BUCKETS: Record<string, Bucket> = {
   hillclimb: "code",
   "arena-runners": "code",
   "swarm-workers": "code",
-  "why-investigators": "code",
   "how-explorer": "code",
-  "architect-runners": "judgment",
+  "judgment-prose": "judgment",
   "cross-judge": "judgment",
-  "reflect-judgment": "judgment",
-  "reflect-tooling": "judgment",
   "interrogate-reviewers": "judgment",
-  "why-synthesizer": "judgment",
-  "how-explainer": "judgment",
 };
 
 /**

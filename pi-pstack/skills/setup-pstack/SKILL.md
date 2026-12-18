@@ -16,9 +16,9 @@ The command passes the models file path as the argument after `/setup-pstack`. U
 
 ## Canonical roles
 
-The `code` bucket covers `feature`, `refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `arena-runners`, `swarm-workers`, `why-investigators`, `how-explorer`.
+The `code` bucket covers `feature`, `refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `arena-runners`, `swarm-workers`, `how-explorer`.
 
-The `judgment` bucket covers `architect-runners`, `cross-judge`, `reflect-judgment`, `reflect-tooling`, `interrogate-reviewers`, `why-synthesizer`, `how-explainer`.
+The `judgment` bucket covers `judgment-prose`, `cross-judge`, `interrogate-reviewers`.
 
 ## Resolution
 
@@ -33,7 +33,7 @@ Resolution for a role is `roles[role]`, then `buckets[bucket(role)]`, then inher
 Run these steps in order. Ask one question at a time. Accept Enter to take the recommended default.
 
 1. List available models. Call `subagent({ action: "models" })` and keep the returned slugs as the catalog.
-2. Load current picks. If the models file exists, parse it and pre-fill each answer with the current value. This is a merge. Keep every value the operator does not change.
+2. Load current picks. If the models file exists, parse it and pre-fill each answer with the current value. This is a merge. Keep every value the operator does not change, and offer to drop any retired role keys not listed under Canonical roles.
 3. Ask the `code` model. Recommend a generation-class slug from the catalog, inherit-parent when unsure. Validate the base slug against the catalog. Strip any `:level` thinking suffix before the check, because the catalog lists bare `provider/id` slugs and a value pre-filled in step 2 may already carry a suffix. Reject an unknown base slug and show the closest catalog ids. Enter keeps the current value or inherit-parent.
 4. Ask the `judgment` model. Recommend a top-reasoning slug from the catalog, inherit-parent when unsure. Validate the same way, stripping any `:level` suffix first.
 5. Ask an optional thinking level per chosen bucket. Append it as `:level`. Enter skips the level.
@@ -47,7 +47,7 @@ Run these steps in order. Ask one question at a time. Accept Enter to take the r
 {
   "buckets": { "code": "xai/grok-4", "judgment": "anthropic/claude-opus-4-6:high" },
   "roles": {
-    "reflect-tooling": "openai/gpt-5",
+    "swarm-workers": "openai/gpt-5",
     "arena-runners": ["anthropic/claude-opus-4-6", "openai/gpt-5", "google/gemini-3"]
   }
 }

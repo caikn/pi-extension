@@ -44,15 +44,16 @@
     }
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --project skills/statechart/scripts/tsconfig.json",
     "check:pack": "pnpm pack --dry-run",
-    "test": "bun tests/agents-contract.ts && bun tests/extension-contract.ts && bun tests/models-contract.ts && bun test"
+    "test": "bun tests/agents-contract.ts && bun tests/extension-contract.ts && bun tests/models-contract.ts && bun test tests skills/poteto-mode/scripts/watch-pr"
   },
   "devDependencies": {
     "@earendil-works/pi-ai": "^0.87.1",
     "@earendil-works/pi-coding-agent": "^0.87.1",
     "@types/node": "^24.13.4",
     "commander": "^15.0.0",
+    "fast-check": "4.5.3",
     "typebox": "^1.3.30",
     "typescript": "^7.0.2"
   },

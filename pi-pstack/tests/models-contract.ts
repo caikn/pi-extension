@@ -41,11 +41,11 @@ assert.equal(resolvePstackModelsFile("pi", {}), join(homedir(), ".pi", "agent", 
 {
  const map = {
   buckets: { code: "xai/grok-4", judgment: "anthropic/claude-opus-4-6:high" },
-  roles: { "reflect-tooling": "openai/gpt-5", "swarm-workers": "inherit-parent", "bug-fix": "auto" },
+  roles: { "judgment-prose": "openai/gpt-5", "swarm-workers": "inherit-parent", "bug-fix": "auto" },
  };
  assert.equal(resolveRoleModel(map, "feature"), "xai/grok-4", "code role falls back to the code bucket");
  assert.equal(resolveRoleModel(map, "cross-judge"), "anthropic/claude-opus-4-6:high", "judgment role falls back to its bucket");
- assert.equal(resolveRoleModel(map, "reflect-tooling"), "openai/gpt-5", "a fine-role override wins over its bucket");
+ assert.equal(resolveRoleModel(map, "judgment-prose"), "openai/gpt-5", "a fine-role override wins over its bucket");
  assert.equal(resolveRoleModel(map, "swarm-workers"), "xai/grok-4", "inherit-parent at the role falls back to the bucket");
  assert.equal(resolveRoleModel(map, "bug-fix"), "xai/grok-4", "auto at the role falls back to the bucket");
  assert.equal(resolveRoleModel({ buckets: {} }, "feature"), undefined, "no bucket pin resolves to inherit-parent");
@@ -104,23 +104,23 @@ assert.equal(resolvePstackModelsFile("pi", {}), join(homedir(), ".pi", "agent", 
 
  const text = buildInjectionText({
   buckets: { code: "xai/grok-4", judgment: "anthropic/claude-opus-4-6:high" },
-  roles: { "reflect-tooling": "openai/gpt-5" },
+  roles: { "judgment-prose": "openai/gpt-5" },
  });
  assert.ok(text, "a pinned map injects a line");
  assert.match(text, /code: `xai\/grok-4`/);
  assert.match(text, /judgment: `anthropic\/claude-opus-4-6:high`/);
- assert.match(text, /overrides: reflect-tooling=`openai\/gpt-5`/);
+ assert.match(text, /overrides: judgment-prose=`openai\/gpt-5`/);
  for (const role of Object.keys(ROLE_BUCKETS)) assert.ok(text.includes(role), `injection lists ${role}`);
  assert.match(text, /omit `model` \(inherit parent\) for anything unset\./);
  assert.match(text, /A role listed under overrides wins over its bucket\./);
  assert.equal(
-  text.split("reflect-tooling").length - 1,
+  text.split("judgment-prose").length - 1,
   1,
   "an overridden role appears only under overrides, never double-listed",
  );
  assert.doesNotMatch(
   text,
-  /judgment:[^.]*reflect-tooling/,
+  /judgment:[^.]*judgment-prose/,
   "an overridden role is dropped from its bucket's role list",
  );
 
@@ -147,7 +147,7 @@ assert.equal(resolvePstackModelsFile("pi", {}), join(homedir(), ".pi", "agent", 
 {
  assert.deepEqual(unknownModelKeys(null), [], 'null map has no unknown keys');
  assert.deepEqual(
-  unknownModelKeys({ buckets: { code: 'xai/grok-4' }, roles: { 'reflect-tooling': 'openai/gpt-5' } }),
+  unknownModelKeys({ buckets: { code: 'xai/grok-4' }, roles: { 'judgment-prose': 'openai/gpt-5' } }),
   [],
   'valid keys are not flagged',
  );

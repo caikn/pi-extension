@@ -1,11 +1,25 @@
-import { WatcherQueryError, resolveChecks } from "./github.ts";
+import {
+  WatcherQueryError,
+  resolveChecks,
+  resolveReviewThreads,
+} from "./github.ts";
 import type * as T from "./types.ts";
 import { nonEmpty } from "./types.ts";
 export function assessGitHubMerge(args: {
   readonly mergeStateStatus: T.MergeStateStatus;
   readonly headRollupState: T.RollupState;
+  readonly ownerGateWaiting?: boolean;
 }): T.GitHubMergeAssessment {
   if (args.mergeStateStatus === "BLOCKED") {
+    // GitHub rolls a gate's ACTION_REQUIRED up as FAILURE, so the gate alone
+    // explains the refusal.
+    if (args.headRollupState === "FAILURE" && args.ownerGateWaiting)
+      return {
+        kind: "allowed",
+        basis: "owner-gate",
+        mergeStateStatus: args.mergeStateStatus,
+        headRollupState: args.headRollupState,
+      };
     if (args.headRollupState === "ERROR" || args.headRollupState === "FAILURE")
       return {
         kind: "refused",
@@ -28,7 +42,8 @@ export function assessGitHubMerge(args: {
 }
 async function mergeAssessment(
   reader: T.GitHubReader,
-  facts: T.PullRequestFacts
+  facts: T.PullRequestFacts,
+  checks: readonly T.Check[]
 ) {
   const commits = await reader.commitRollups(facts.context);
   const headRollupState =
@@ -43,6 +58,11 @@ async function mergeAssessment(
     github: assessGitHubMerge({
       mergeStateStatus: facts.mergeStateStatus,
       headRollupState,
+      ownerGateWaiting: checks.some(
+        (check) =>
+          check.kind === "code-review-gate" &&
+          check.reportedState === "ACTION_REQUIRED"
+      ),
     }),
   };
 }
@@ -63,7 +83,7 @@ export async function readSnapshot(args: {
     return { kind: "merged", context: args.context, facts };
   if (facts.state === "CLOSED")
     return { kind: "closed", context: args.context, facts };
-  const threads = await args.reader.reviewThreads(args.context);
+  const threads = await resolveReviewThreads(args.reader, args.context);
   const checks = await resolveChecks(args.reader, args.context);
   const failed = nonEmpty(
     checks.checks.filter(
@@ -86,7 +106,7 @@ export async function readSnapshot(args: {
       hadPreviousPassingCi: false,
     };
   else {
-    const merge = await mergeAssessment(args.reader, facts);
+    const merge = await mergeAssessment(args.reader, facts, checks.checks);
     const base = {
       source: checks.source,
       all: checks.checks,
@@ -366,6 +386,12 @@ async function pollUntilTerminal<V>(args: {
 }): Promise<V | T.BlockerVerdict | T.TimeoutVerdict> {
   let failures = 0;
   const started = args.dependencies.clock.now();
+  const sleep = async (seconds: number): Promise<void> => {
+    const remaining = args.options.timeout > 0
+      ? Math.max(0, args.options.timeout - (args.dependencies.clock.now() - started))
+      : seconds;
+    await args.dependencies.clock.sleep(Math.min(seconds, remaining));
+  };
   while (true) {
     let result: StepResult<V>;
     try {
@@ -396,7 +422,7 @@ async function pollUntilTerminal<V>(args: {
           exitCode: 5,
           reason: { kind: "status-unavailable", failure: error.failure },
         });
-      await args.dependencies.clock.sleep(retryInSeconds);
+      await sleep(retryInSeconds);
       continue;
     }
     if (result.kind === "terminal") return result.verdict;
@@ -406,7 +432,7 @@ async function pollUntilTerminal<V>(args: {
         deadlinePassed(started, args.options, args.dependencies.clock.now())
       )
         return result.onDeadline();
-      await args.dependencies.clock.sleep(result.seconds);
+      await sleep(result.seconds);
     }
   }
 }
