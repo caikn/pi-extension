@@ -15,6 +15,7 @@
   "files": [
     "extensions/",
     "skills/",
+    "!skills/**/node_modules/**",
     "agents/",
     "README.md",
     "LICENSE"

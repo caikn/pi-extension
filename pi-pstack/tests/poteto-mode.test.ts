@@ -1,14 +1,20 @@
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { ROLE_BUCKETS, resolveRoleModel } from "../extensions/pstack/models.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { files?: string[] };
 const skillDir = join(root, "skills/poteto-mode");
 const skill = readFileSync(join(skillDir, "SKILL.md"), "utf8");
 const babysit = readFileSync(join(skillDir, "playbooks/babysit.md"), "utf8");
+
+test("package files list excludes nested skill node_modules from release tarballs", () => {
+  assert.ok(pkg.files?.includes("skills/"));
+  assert.ok(pkg.files?.includes("!skills/**/node_modules/**"));
+});
 
 function section(body: string, heading: string): string {
   const start = body.indexOf(`## ${heading}\n`);
@@ -37,6 +43,27 @@ test("poteto-mode keeps portable frontmatter and resolvable bundled references",
         .replace(/\s+/g, "-")}`;
     assert.ok(existsSync(join(root, "skills", slug, "SKILL.md")), `missing ${slug}`);
   }
+});
+
+test("playbook paths resolve from the skill directory, never the package root", () => {
+  assert.match(skill, /Resolve `playbooks\/`, `references\/`, and `scripts\/` paths relative to the directory containing this `SKILL\.md`, not the package root or working directory/);
+  assert.match(skill, /`<skill-dir>\/playbooks\/investigation\.md`/);
+  assert.ok(existsSync(join(skillDir, "playbooks/investigation.md")));
+  assert.ok(!existsSync(join(root, "playbooks/investigation.md")));
+});
+
+test("playbook reference paths consistently use the skill directory", () => {
+  let references = 0;
+  for (const file of readdirSync(join(skillDir, "playbooks"))) {
+    if (!file.endsWith(".md")) continue;
+    const body = readFileSync(join(skillDir, "playbooks", file), "utf8");
+    assert.doesNotMatch(body, /`\.\.\/(?:references|playbooks|scripts)\//, `${file} uses a playbook-relative base`);
+    for (const [, path] of body.matchAll(/`(references\/[^`]+)`/g)) {
+      assert.ok(existsSync(join(skillDir, path!)), `${file} references missing ${path}`);
+      references++;
+    }
+  }
+  assert.ok(references >= 1, "triage references must remain covered");
 });
 
 test("model guidance preserves resolver aliases and exact configured slugs", () => {
