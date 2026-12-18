@@ -7,4 +7,4 @@ disable-model-invocation: true
 # Laziness Protocol
 
 - **Consolidate decisions.** Do not repeat the same choice in several places. Put it behind one source of truth and pass the result as a simple flag.
-- **Minimize the diff.** Make the smallest change that solves the problem. Fewer lines beat "elegant" boilerplate.
+- **Minimize the diff.** Make the smallest change that solves the problem. Fewer lines beat "elegant" boilerplate. A direct path that skips signal threading must cover every stage and entry point sharing the defect.

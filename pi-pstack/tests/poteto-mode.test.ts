@@ -6,9 +6,15 @@ import { test } from "node:test";
 import { ROLE_BUCKETS, resolveRoleModel } from "../extensions/pstack/models.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { files?: string[] };
 const skillDir = join(root, "skills/poteto-mode");
 const skill = readFileSync(join(skillDir, "SKILL.md"), "utf8");
 const babysit = readFileSync(join(skillDir, "playbooks/babysit.md"), "utf8");
+
+test("package files list excludes nested skill node_modules from release tarballs", () => {
+  assert.ok(pkg.files?.includes("skills/"));
+  assert.ok(pkg.files?.includes("!skills/**/node_modules/**"));
+});
 
 function section(body: string, heading: string): string {
   const start = body.indexOf(`## ${heading}\n`);

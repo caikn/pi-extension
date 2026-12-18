@@ -21,7 +21,8 @@ The remaining triggers live only here:
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → `/skill:technical-writing` (**technical-writing**).
-- Before commit → clean AI slop from the diff (**unslop**) and run **no-comments**.
+- Before manual repo-wide bookkeeping or cross-file edits (such as version bumps), inspect task-runner recipes (`Makefile`, scripts) and an unfiltered precedent commit (`git show --stat`) so coupled manifests stay visible.
+- Before commit → clean AI slop from the diff (**unslop**) and run **no-comments**. In a dirty worktree or after `pre-commit` stash-and-restore cycles, scope commits with explicit pathspecs (`git commit -- <paths>`) and verify committed files with `git show --stat HEAD`.
 - Shipping UI / IDE / CLI → verify on the real surface with available project tooling (Playwright/CDP for web/Electron, tmux/PTY for CLIs/TUIs).
 - A number you measured → **benchmark-checklist**.
 - PR status → the **Babysit** playbook (`playbooks/babysit.md`). Landing a green stack → the **Shipping** playbook (`playbooks/shipping.md`).
@@ -102,7 +103,9 @@ You own every subagent's work. Review the diff and write your own summary. A sec
 
 ## Writing the reply
 
-Write short declarative sentences with no long dash and no colon as a connector. Lead with what changes for the user. Give each claim its evidence or a label (measured, inferred, or guess). Never hand the human a check you could run.
+Write short declarative sentences with no long dash and no colon as a connector. Lead with what changes for the user. Give each claim its evidence or a label (measured, inferred, or guess). A passing test run counts as `measured` proof of an invariant only after reading its assertions or observing it fail when broken. Never hand the human a check you could run.
+
+Re-check `git status` and `git show --stat HEAD` at failure time before dismissing any post-change test failure as pre-existing local state.
 
 ## Playbooks
 
